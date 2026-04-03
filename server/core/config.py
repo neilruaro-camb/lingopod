@@ -41,6 +41,13 @@ class Settings(BaseSettings):
     TTS_BASE_URL: str
     TTS_API_KEY: str
     TTS_MODEL: str
+
+    # CAMB AI TTS配置
+    USE_CAMBAI_TTS: bool = False
+    CAMBAI_API_KEY: str = ""
+    CAMBAI_SPEECH_MODEL: str = "mars-flash"
+    CAMBAI_LANGUAGE: str = "en-us"
+    CAMBAI_VOICE_MAP: Dict[str, int] = {}
     
     # 代理配置
     HTTPS_PROXY: str | None = None
@@ -96,6 +103,11 @@ class ConfigManager:
         'TTS_BASE_URL',
         'TTS_API_KEY',
         'TTS_MODEL',
+        'USE_CAMBAI_TTS',
+        'CAMBAI_API_KEY',
+        'CAMBAI_SPEECH_MODEL',
+        'CAMBAI_LANGUAGE',
+        'CAMBAI_VOICE_MAP',
         'ANCHOR_TYPE_MAP',
         'HTTPS_PROXY',
         'ALLOW_REGISTRATION',

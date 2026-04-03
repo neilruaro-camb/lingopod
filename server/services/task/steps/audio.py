@@ -11,6 +11,7 @@ from .base import BaseStep
 from services.edgetts import EdgeTTSService
 from openai import OpenAI
 from core.config import settings
+from services.cambai_tts import CambAITTSService
 from core.logging import log
 from services.task.utils.progress_tracker import ProgressTracker
 
@@ -36,6 +37,7 @@ class AudioStep(BaseStep):
             base_url=settings.TTS_BASE_URL,
             api_key=settings.TTS_API_KEY
         )
+        self.cambai_tts = CambAITTSService() if settings.USE_CAMBAI_TTS else None
         
     def _verify_audio_file(self, file_path: str) -> bool:
         """验证音频文件是否有效"""
@@ -60,18 +62,24 @@ class AudioStep(BaseStep):
         """生成音频文件，支持重试"""
         for attempt in range(max_retries):
             try:
-                if settings.USE_OPENAI_TTS_MODEL:
+                if settings.USE_CAMBAI_TTS:
+                    temp_audio_file = self.cambai_tts.generate_speech(item['content'], anchor_type)
+                    if not temp_audio_file or not os.path.exists(temp_audio_file):
+                        raise Exception("CAMB AI TTS 生成失败")
+
+                    shutil.move(temp_audio_file, file_path)
+                elif settings.USE_OPENAI_TTS_MODEL:
                     audio_content = self._sync_openai_tts_request(item['content'], anchor_type)
                     if audio_content is None:
                         raise Exception("OpenAI TTS 返回空内容")
-                    
+
                     with open(file_path, 'wb') as f:
                         f.write(audio_content)
                 else:
                     temp_audio_file = self.edge_tts.generate_speech(item['content'], anchor_type)
                     if not temp_audio_file or not os.path.exists(temp_audio_file):
                         raise Exception("Edge TTS 生成失败")
-                    
+
                     shutil.move(temp_audio_file, file_path)
                 
                 # 验证生成的音频文件
